@@ -141,7 +141,7 @@ const day=d=>{const x=db.days[d]||={planned:[],done:[]};x.moved||=[];return x};
 // переход со старой версии
 db.tasks.forEach(t=>{if(t.since)return;const x=db.days[today()];t.since=today();t.from=x?.done.includes(t.id)?x.prev[t.id]:t.due;delete t.due});
 
-const START='2026-12-15';
+const START='2026-12-01';
 const cal=t=>t.type==='week'||t.type==='month';
 function match(t,from){
   if(!cal(t))return from;
@@ -292,7 +292,7 @@ function renderSum(){
   const short=s=>parse(s).toLocaleDateString('ru',{day:'numeric',month:'short'});
   $('range').textContent=p==='y'?a.slice(0,4):p==='m'?parse(a).toLocaleDateString('ru',{month:'long',year:'numeric'}):`${short(a)} – ${short(b)}`;
   $('fwd').disabled=off>=0;
-  $('total').textContent=(all?`сделано ${done} из ${all} (${Math.round(done/all*100)}%)`:'Дел не было');
+  $('total').textContent=(all?`сделано ${done} из ${all} (${Math.round(done/all*100)}%)`:'дел не было');
   drawTable(keys);
 }
 function render(){
