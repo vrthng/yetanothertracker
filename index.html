@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Трекер">
-<title>Трекер</title>
+<meta name="apple-mobile-web-app-title" content="трекер">
+<title>трекер</title>
 <style>
 :root{color-scheme:light dark;--bg:#eeedf6;--card:#fff;--ink:#27213f;--mute:#77718f;--line:#e8e6f1;--acc:#5b45c9;--on:#fff}
 @media(prefers-color-scheme:dark){:root{--bg:#14111f;--card:#211d31;--ink:#f1eefc;--mute:#a29bbd;--line:#322c47;--acc:#a996ff;--on:#1b1530}}
@@ -197,7 +197,7 @@ function renderDay(){
       c.onchange=()=>{x.done=flip(x.done,t.id);refresh();render()};
       if(c.checked)li.className='done';
       label.append(c,el('b',t.name));li.append(label);
-      if(!c.checked&&!daily(t))li.append(el('button','На завтра',()=>{x.moved.push(t.id);refresh();render()}));
+      if(!c.checked&&!daily(t))li.append(el('button','на завтра',()=>{x.moved.push(t.id);refresh();render()}));
       rows.push(li);
     }
   }
