@@ -55,6 +55,28 @@ td .yes{background:#6fcf87}td .no{background:#f09a93}td .wait{border:2px dashed 
 .nm{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .nm small{white-space:nowrap;color:var(--mute);font-weight:400}
 </style>
+<style>
+:root{color-scheme:light;--bg:#fbf8f9;--card:#fff;--ink:#241a1e;--mute:#8b7d83;--line:#f0e8eb;--acc:#d6456f;--on:#fff}
+body{font-family:-apple-system,system-ui,sans-serif;background:var(--bg)}
+h1{font-size:28px;font-weight:700}
+h2{font-size:14px;font-weight:600;color:var(--mute);margin:18px 4px 8px}
+#score{font-weight:300;box-shadow:0 0 0 8px #fff,0 12px 30px 8px #d6456f1f}
+li{border-radius:14px;box-shadow:0 1px 2px #3d1f2a0d,0 6px 16px #3d1f2a0f}
+li input{border:1.5px solid #d9c7cd}
+li input:checked{border-color:var(--acc)}
+.main{border-radius:14px}
+#add{border-radius:30px;box-shadow:0 8px 20px #d6456f55}
+nav{border-top:1px solid var(--line)}
+nav button[aria-current=page]{background:none}
+#grid{box-shadow:0 6px 20px #3d1f2a12}
+th,td{border-right:0}
+th{font-weight:500}
+td button{width:30px;height:30px;border-radius:9px}
+td .yes{background:var(--acc);color:#fff}
+td .no{background:#f1e9ec}
+td .wait{border:1.5px solid var(--acc)}
+.now{color:var(--acc)}
+</style>
 </head>
 <body>
 <h1 id="title"></h1>
