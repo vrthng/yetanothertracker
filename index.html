@@ -106,7 +106,7 @@ h1{margin-bottom:8px}
  <p><button id="exp">экспорт CSV</button><button id="imp">импорт CSV</button><input id="file" type="file" accept=".csv,text/csv" hidden></p>
 </section>
 <section id="p3" hidden>
- <div class="seg"><button data-p="w">Неделя</button><button data-p="m" aria-pressed="true">месяц</button><button data-p="y">год</button></div>
+ <div class="seg"><button data-p="w">неделя</button><button data-p="m" aria-pressed="true">месяц</button><button data-p="y">год</button></div>
  <div class="range"><button id="back" aria-label="предыдущий период">‹</button><b id="range"></b><button id="fwd" aria-label="следующий период">›</button></div>
  <p id="total"></p><div id="grid"></div>
 </section>
@@ -403,7 +403,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()})
 navigator.storage?.persist?.();
 navigator.serviceWorker?.register('sw.js');
 render();
-if(broken)alert('не получилось прочитать сохранённые данные. Ничего не перезаписываю.');
+if(broken)alert('не получилось прочитать сохранённые данные. ничего не перезаписываю.');
 </script>
 </body>
 </html>
