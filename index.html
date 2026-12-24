@@ -49,6 +49,11 @@ td .yes{background:#6fcf87}td .no{background:#f09a93}td .wait{border:2px dashed 
 .now{color:var(--acc)}
 .grp th,.grp td{height:30px;background:var(--bg)}
 .grp th:first-child{background:var(--bg)}
+.total th,.total td{position:sticky;bottom:0;z-index:2;border-top:2px solid var(--mute)}
+.total th:first-child{z-index:3}
+.total td{background-color:var(--card)}
+.nm{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nm small{white-space:nowrap;color:var(--mute);font-weight:400}
 </style>
 </head>
 <body>
@@ -168,7 +173,7 @@ function drawTable(keys){
   const now=today(), table=el('table');
   const tr=()=>table.appendChild(el('tr'));
   const head=tr();head.append(el('th','Дело'),...keys.map(k=>{const c=el('th',parse(k).toLocaleDateString('ru',{day:'numeric',month:'numeric'}));if(k===now)c.className='now';return c}));
-  const pct=tr();pct.append(el('th','Выполнено'),...keys.map(k=>{
+  const pct=el('tr');pct.className='total';pct.append(el('th','Выполнено'),...keys.map(k=>{
     const x=db.days[k], c=el('td');
     if(x.planned.length){const p=Math.round(x.done.length/x.planned.length*100);c.textContent=p+'%';c.style.background=`hsl(${p*1.2} 70% 65%)`;c.style.color='#111'}
     else c.textContent='—';
@@ -179,9 +184,9 @@ function drawTable(keys){
     const list=db.tasks.filter(t=>gid(t)===g.id&&used(t.id));
     if(list.length&&db.groups.length){const r=tr();r.className='grp';r.append(el('th',g.name),...keys.map(()=>el('td')))}
     for(const t of list){
-      const r=tr(), name=el('th',t.name);
+      const r=tr(), name=el('th'), box=el('div');box.className='nm';box.append(el('span',t.name));name.append(box);
       const n=keys.filter(k=>db.days[k].planned.includes(t.id)).length;
-      name.append(el('small',keys.filter(k=>db.days[k].done.includes(t.id)).length+' из '+n));
+      box.append(el('small',keys.filter(k=>db.days[k].done.includes(t.id)).length+' из '+n));
       r.append(name,...keys.map(k=>{
         const y=day(k), c=el('td');
         const tap=(text,cls,act)=>{const b=el('button',text,()=>{act();refresh(k);render()});b.className=cls;b.setAttribute('aria-label',t.name+', '+human(k));c.append(b)};
@@ -192,6 +197,7 @@ function drawTable(keys){
       }));
     }
   }
+  table.appendChild(pct);
   const old=$('grid').firstChild, pos=old?old.parentNode.scrollLeft:null;
   $('grid').replaceChildren(table);
   $('grid').scrollLeft=pos??$('grid').scrollWidth;
