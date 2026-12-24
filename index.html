@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Трекер">
+<title>Трекер</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f5f8;--card:#fff;--ink:#17202e;--mute:#667085;--line:#dde2ea;--acc:#3556c9}
+@media(prefers-color-scheme:dark){:root{--bg:#10151f;--card:#1a2130;--ink:#eef1f7;--mute:#98a2b3;--line:#2c3547;--acc:#8ea6ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);max-width:560px;margin:auto}
+h1{font-size:24px;margin:0 0 12px}
+#score{border-radius:18px;padding:18px;background:var(--line);font-size:44px;font-weight:700;color:#17202e}
+#score.none{color:var(--mute);font-size:20px}
+ul{list-style:none;padding:0;margin:16px 0}
+li{display:flex;align-items:center;gap:12px;background:var(--card);border-bottom:1px solid var(--line);padding:6px 12px;min-height:56px}
+li input{width:26px;height:26px;accent-color:var(--acc)}
+li label{flex:1;display:flex;gap:12px;align-items:center}
+li small{display:block;color:var(--mute);font-size:13px}
+.done b{text-decoration:line-through;font-weight:400;color:var(--mute)}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;color:var(--acc);padding:10px}
+.main{width:100%;background:var(--acc);color:var(--bg);border-radius:12px;font-weight:600}
+h2{font-size:18px;margin:28px 0 0}
+dialog{background:var(--card);color:var(--ink);border:0;border-radius:16px;width:min(92vw,420px)}
+dialog label.f{display:block;margin:12px 0;font-size:14px;color:var(--mute)}
+dialog .f>input,dialog select{display:block;width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+#wd label{display:inline-block;margin:4px 10px 4px 0}
+</style>
+</head>
+<body>
+<h1 id="date"></h1>
+<div id="score"></div>
+<ul id="today"></ul>
+<button class="main" id="add">Добавить дело</button>
+<h2>Все дела</h2>
+<ul id="all"></ul>
+<dialog id="dlg">
+ <label class="f">Название<input id="name"></label>
+ <label class="f">Повторение<select id="type">
+  <option value="days">Раз в N дней (1 = каждый день)</option>
+  <option value="week">По дням недели</option>
+  <option value="month">По числу месяца</option>
+  <option value="once">Один раз</option></select></label>
+ <label class="f" data-t="days">Раз во сколько дней<input id="n" type="number" min="1" inputmode="numeric" value="1"></label>
+ <div class="f" data-t="week" id="wd"></div>
+ <label class="f" data-t="month">Число месяца<input id="dom" type="number" min="1" max="31" inputmode="numeric" value="1"></label>
+ <label class="f">Начиная с<input id="start" type="date"></label>
+ <button class="main" id="save">Сохранить</button>
+ <button id="cancel">Отмена</button>
+ <button id="del">Удалить</button>
+</dialog>
+<script>
+const $=id=>document.getElementById(id), KEY='tracker-v1', WD=['пн','вт','ср','чт','пт','сб','вс'];
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=s=>new Date(s+'T12:00:00');
+const add=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>iso(new Date(Date.now()-3*3600e3));
+let db={tasks:[],days:{},last:null}, broken=false, editing=null;
+try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){broken=true}
+const persist=()=>{if(broken)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Не удалось сохранить данные')}};
+
+// первая подходящая по календарю дата, начиная с from
+function match(t,from){
+  if(t.type!=='week'&&t.type!=='month')return from;
+  for(let d=from;;d=add(d,1)){
+    const x=parse(d), last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();
+    if(t.type==='week'?t.weekdays.includes((x.getDay()+6)%7):x.getDate()===Math.min(t.dom,last))return d;
+  }
+}
+const nextAfter=(t,d)=>t.type==='once'?null:t.type==='days'?add(d,t.n):match(t,add(d,1));
+const due=d=>db.tasks.filter(t=>t.due&&t.due<=d).map(t=>t.id);
+
+function sync(){
+  const now=today();
+  // дни, когда приложение не открывали: всё, что ждало, осталось несделанным
+  if(db.last)for(let d=add(db.last,1);d<now;d=add(d,1))db.days[d]={planned:due(d),done:[],prev:{}};
+  const day=db.days[now]||={planned:[],done:[],prev:{}};
+  day.planned=[...new Set([...day.done,...due(now)])];
+  db.last=now;persist();return day;
+}
+function toggle(t){
+  const day=sync();
+  if(day.done.includes(t.id)){day.done=day.done.filter(i=>i!==t.id);t.due=day.prev[t.id]}
+  else{day.prev[t.id]=t.due;day.done.push(t.id);t.due=nextAfter(t,today())}
+  render();
+}
+const rule=t=>t.type==='once'?'один раз':t.type==='week'?t.weekdays.map(i=>WD[i]).join(', '):t.type==='month'?`${t.dom}-го числа`:t.n==1?'каждый день':`раз в ${t.n} дн.`;
+const human=s=>parse(s).toLocaleDateString('ru',{day:'numeric',month:'long'});
+
+function row(t,day){
+  const li=document.createElement('li'), label=document.createElement('label'), text=document.createElement('span'), b=document.createElement('b'), s=document.createElement('small');
+  b.textContent=t.name;
+  if(day){
+    const c=document.createElement('input');c.type='checkbox';c.checked=day.done.includes(t.id);c.onchange=()=>toggle(t);
+    if(c.checked)li.className='done';
+    else if(t.due<today())s.textContent='ждёт с '+human(t.due);
+    label.append(c);
+  }else s.textContent=rule(t)+(t.due?', следующий раз '+human(t.due):', выполнено');
+  text.append(b,s);label.append(text);li.append(label);
+  if(!day){const e=document.createElement('button');e.textContent='Изменить';e.onclick=()=>open(t);li.append(e)}
+  return li;
+}
+function render(){
+  const day=sync(), list=day.planned.map(id=>db.tasks.find(t=>t.id===id)).filter(Boolean);
+  $('date').textContent='Сегодня, '+human(today());
+  const sc=$('score');
+  if(list.length){const p=Math.round(day.done.length/list.length*100);sc.className='';sc.textContent=p+'%';sc.style.background=`hsl(${p*1.2} 75% 70%)`}
+  else{sc.className='none';sc.textContent='На сегодня дел нет';sc.style.background=''}
+  $('today').replaceChildren(...list.map(t=>row(t,day)));
+  $('all').replaceChildren(...db.tasks.map(t=>row(t)));
+}
+const fields=()=>document.querySelectorAll('[data-t]').forEach(e=>e.hidden=e.dataset.t!==$('type').value);
+WD.forEach((w,i)=>$('wd').insertAdjacentHTML('beforeend',`<label><input type="checkbox" value="${i}"> ${w}</label>`));
+function open(t){
+  editing=t;
+  $('name').value=t?.name||'';$('type').value=t?.type||'days';$('n').value=t?.n||1;$('dom').value=t?.dom||1;
+  $('start').value=t?.due||today();
+  document.querySelectorAll('#wd input').forEach(c=>c.checked=!!t?.weekdays?.includes(+c.value));
+  $('del').hidden=!t;fields();$('dlg').showModal();
+}
+$('type').onchange=fields;
+$('add').onclick=()=>open(null);
+$('cancel').onclick=()=>$('dlg').close();
+$('save').onclick=()=>{
+  const t={id:editing?.id||Date.now().toString(36),name:$('name').value.trim(),type:$('type').value,
+    n:Math.max(1,parseInt($('n').value)||1),dom:Math.min(31,Math.max(1,parseInt($('dom').value)||1)),
+    weekdays:[...document.querySelectorAll('#wd input:checked')].map(c=>+c.value)};
+  if(!t.name)return alert('Напишите название');
+  if(t.type==='week'&&!t.weekdays.length)return alert('Выберите дни недели');
+  const day=sync(), from=$('start').value||today();
+  t.due=match(t,from);
+  if(day.done.includes(t.id)&&t.due<=today())t.due=nextAfter(t,today());
+  if(editing)Object.assign(editing,t);else db.tasks.push(t);
+  $('dlg').close();render();
+};
+$('del').onclick=()=>{
+  if(!confirm('Удалить дело совсем?'))return;
+  const day=sync();day.done=day.done.filter(i=>i!==editing.id);
+  db.tasks=db.tasks.filter(t=>t!==editing);$('dlg').close();render();
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+navigator.storage?.persist?.();
+navigator.serviceWorker?.register('sw.js');
+render();
+if(broken)alert('Не получилось прочитать сохранённые данные. Ничего не перезаписываю.');
+</script>
+</body>
+</html>
