@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="трекер">
-<title>трекер</title>
+<meta name="apple-mobile-web-app-title" content="Трекер">
+<title>Трекер</title>
 <style>
 :root{color-scheme:light dark;--bg:#eeedf6;--card:#fff;--ink:#27213f;--mute:#77718f;--line:#e8e6f1;--acc:#5b45c9;--on:#fff}
 @media(prefers-color-scheme:dark){:root{--bg:#14111f;--card:#211d31;--ink:#f1eefc;--mute:#a29bbd;--line:#322c47;--acc:#a996ff;--on:#1b1530}}
@@ -96,34 +96,51 @@ h1{margin-bottom:8px}
 .range button:disabled{opacity:.3}
 #total{text-align:center;color:var(--mute);font-size:14px;margin:0 0 10px}
 </style>
+<style>
+#all li label{min-width:0;gap:10px}
+#all li label b{flex:1;min-width:0;overflow-wrap:anywhere}
+#all li label small{flex:none;width:104px;line-height:1.25}
+#all li>button{flex:none;padding-left:8px;padding-right:0}
+#today b,#all b,#today h2,#all h2,.nm span,.grp th,#grp option,#arch li,#arch li button{text-transform:lowercase}
+</style>
+<style>
+#today li.sub,#all li.sub{margin-left:28px}
+.nm.sub span{padding-left:12px;font-weight:400}
+td.plan{color:var(--acc);font-size:22px}
+</style>
+<style>
+*,*::placeholder{text-transform:lowercase}
+</style>
 </head>
 <body>
 <h1 id="title"></h1>
 <section id="p1"><div id="score"></div><ul id="today"></ul></section>
 <section id="p2" hidden>
- <p><button id="newg">+ группа</button><button id="pauseAll"></button></p>
+ <p><button id="newg">+ Группа</button><button id="pauseAll"></button></p>
  <ul id="all"></ul><ul id="arch"></ul>
- <p><button id="exp">экспорт CSV</button><button id="imp">импорт CSV</button><input id="file" type="file" accept=".csv,text/csv" hidden></p>
+ <p><button id="exp">Экспорт CSV</button><button id="imp">Импорт CSV</button><input id="file" type="file" accept=".csv,text/csv" hidden></p>
 </section>
 <section id="p3" hidden>
- <div class="seg"><button data-p="w">неделя</button><button data-p="m" aria-pressed="true">месяц</button><button data-p="y">год</button></div>
- <div class="range"><button id="back" aria-label="предыдущий период">‹</button><b id="range"></b><button id="fwd" aria-label="следующий период">›</button></div>
+ <div class="seg"><button data-p="w">Неделя</button><button data-p="m" aria-pressed="true">Месяц</button><button data-p="y">Год</button></div>
+ <div class="range"><button id="back" aria-label="Предыдущий период">‹</button><b id="range"></b><button id="fwd" aria-label="Следующий период">›</button></div>
  <p id="total"></p><div id="grid"></div>
 </section>
-<button class="main" id="add">+ дело</button>
-<nav><button id="t1" aria-current="page">сегодня</button><button id="t3">свод</button><button id="t2">все дела</button></nav>
+<button class="main" id="add">+ Дело</button>
+<nav><button id="t1" aria-current="page">Сегодня</button><button id="t3">Свод</button><button id="t2">Все дела</button></nav>
 <dialog id="dlg">
- <label class="f">название<input id="name"></label>
- <label class="f">группа<select id="grp"></select></label>
- <label class="f">повторение<select id="type">
-  <option value="days">раз в N дней (1 = каждый день)</option><option value="week">по дням недели</option>
-  <option value="month">по числу месяца</option><option value="once">один раз</option></select></label>
- <label class="f" data-t="days">раз во сколько дней<input id="n" type="number" min="1" inputmode="numeric"></label>
+ <label class="f">Название<input id="name" autocapitalize="none"></label>
+ <label class="f">Группа<select id="grp"></select></label>
+ <label class="f">Подзадача дела<select id="parent"></select></label>
+ <label class="f">Связано с (переносятся вместе)<select id="link"></select></label>
+ <label class="f">Повторение<select id="type">
+  <option value="days">Раз в N дней (1 = каждый день)</option><option value="week">По дням недели</option>
+  <option value="month">По числу месяца</option><option value="once">Один раз</option></select></label>
+ <label class="f" data-t="days">Раз во сколько дней<input id="n" type="number" min="1" inputmode="numeric"></label>
  <div class="f" data-t="week" id="wd"></div>
- <label class="f" data-t="month">число месяца<input id="dom" type="number" min="1" max="31" inputmode="numeric"></label>
- <label class="f">следующий раз не раньше<input id="start" type="date"></label>
- <button class="main" id="save">сохранить</button><button id="cancel">отмена</button>
- <p id="more"><button id="pause"></button><button id="archive">в архив</button><button id="del">удалить</button></p>
+ <label class="f" data-t="month">Число месяца<input id="dom" type="number" min="1" max="31" inputmode="numeric"></label>
+ <label class="f">Следующий раз не раньше<input id="start" type="date"></label>
+ <button class="main" id="save">Сохранить</button><button id="cancel">Отмена</button>
+ <p id="more"><button id="pause"></button><button id="archive">В архив</button><button id="del">Удалить</button></p>
 </dialog>
 <script>
 const $=id=>document.getElementById(id), KEY='tracker-v1', WD=['пн','вт','ср','чт','пт','сб','вс'];
@@ -141,7 +158,7 @@ const day=d=>{const x=db.days[d]||={planned:[],done:[]};x.moved||=[];return x};
 // переход со старой версии
 db.tasks.forEach(t=>{if(t.since)return;const x=db.days[today()];t.since=today();t.from=x?.done.includes(t.id)?x.prev[t.id]:t.due;delete t.due});
 
-const START='2026-12-01';
+const START='2026-12-15';
 const cal=t=>t.type==='week'||t.type==='month';
 function match(t,from){
   if(!cal(t))return from;
@@ -168,6 +185,7 @@ function rebuild(start){
   for(let d=start;d<=now;d=add(d,1)){
     const x=day(d);
     x.planned=db.tasks.filter(t=>{
+      if(t.head&&d>=t.head&&kids(t).length)return false;
       if(x.done.includes(t.id))return true;
       if(d<t.since)return x.planned.includes(t.id); // прошлое не пересчитываем
       if(t.archived&&d>=t.archived||paused(t,d)||x.moved.includes(t.id))return false;
@@ -183,66 +201,102 @@ const flip=(a,v)=>a.includes(v)?a.filter(i=>i!==v):[...a,v];
 const el=(tag,text,click)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(click)e.onclick=click;return e};
 const rule=t=>t.type==='once'?'один раз':t.type==='week'?t.weekdays.map(i=>WD[i]).join(', '):t.type==='month'?`${t.dom}-го числа`:t.n==1?'каждый день':`раз в ${t.n} дн.`;
 const daily=t=>t.type==='days'&&t.n==1||t.type==='week'&&t.weekdays.length===7;
-const groups=()=>[{id:'',name:'без группы'},...db.groups];
-const gid=t=>db.groups.some(g=>g.id===t.g)?t.g:'';
+const groups=()=>[{id:'',name:'Без группы'},...db.groups];
+const par=t=>db.tasks.find(x=>x.id===t.parent&&!x.archived);
+const kids=t=>db.tasks.filter(x=>x.parent===t.id&&!x.archived);
+const gid=t=>{const o=par(t)||t;return db.groups.some(g=>g.id===o.g)?o.g:''};
+// сначала главное дело, под ним подзадачи
+const ordered=list=>list.filter(t=>!par(t)).flatMap(t=>[t,...list.filter(x=>x.parent===t.id)]);
+function linked(t){
+  const set=new Set([t]);
+  for(const a of set)db.tasks.forEach(b=>{if(!b.archived&&(a.link===b.id||b.link===a.id))set.add(b)});
+  return [...set];
+}
+// перенос и возврат: вместе со связанными и подзадачами, главное за подзадачей не едет
+function shift(t,back){
+  const x=day(today()), all=new Set(linked(t).flatMap(y=>[y,...kids(y)]));
+  for(const y of all){
+    if(back)x.moved=x.moved.filter(i=>i!==y.id);
+    else if(x.planned.includes(y.id)&&!x.done.includes(y.id)&&!daily(y))x.moved.push(y.id);
+  }
+  refresh();render();
+}
+const canMove=t=>{const x=day(today());return linked(t).flatMap(y=>[y,...kids(y)]).includes(t)&&(kids(t).length?kids(t):[t]).some(y=>x.planned.includes(y.id)&&!x.done.includes(y.id)&&!daily(y))};
+// прогноз: считаем, что всё делается вовремя
+function forecast(t,dates){
+  const x=day(today()), res=new Set();
+  if(kids(t).length||t.archived||!dates.length)return res;
+  let c=dueAt(t,dates[0]);
+  if(c&&c<=today()&&x.planned.includes(t.id))c=nextAfter(t,today());
+  for(const d of dates){
+    if(paused(t,d)){while(c&&cal(t)&&c<=d)c=match(t,add(c,1));continue}
+    if(c&&c<=d){res.add(d);c=nextAfter(t,d)}
+  }
+  return res;
+}
+const nextAfter=(t,d)=>t.type==='once'?null:t.type==='days'?add(d,t.n):match(t,add(d,1));
 
 function renderDay(){
-  const d=today(), x=day(d), ts=db.tasks.filter(t=>x.planned.includes(t.id)), rows=[];
+  const d=today(), x=day(d), has=id=>x.planned.includes(id), rows=[];
+  const shown=db.tasks.filter(t=>has(t.id)||kids(t).some(k=>has(k.id)));
   for(const g of groups()){
-    const list=ts.filter(t=>gid(t)===g.id);
+    const list=ordered(shown.filter(t=>gid(t)===g.id));
     if(list.length&&db.groups.length)rows.push(el('h2',g.name));
     for(const t of list){
-      const li=el('li'), label=el('label'), c=el('input');
-      c.type='checkbox';c.checked=x.done.includes(t.id);
-      c.onchange=()=>{x.done=flip(x.done,t.id);refresh();render()};
-      if(c.checked)li.className='done';
+      const li=el('li'), label=el('label'), c=el('input'), sub=kids(t).filter(k=>has(k.id)), ids=sub.length?sub.map(k=>k.id):[t.id];
+      c.type='checkbox';c.checked=ids.every(i=>x.done.includes(i));
+      c.onchange=()=>{x.done=c.checked?[...new Set([...x.done,...ids])]:x.done.filter(i=>!ids.includes(i));refresh();render()};
+      li.className=(c.checked?'done ':'')+(par(t)?'sub':'');
       label.append(c,el('b',t.name));li.append(label);
-      if(!c.checked&&!daily(t))li.append(el('button','на завтра',()=>{x.moved.push(t.id);refresh();render()}));
+      if(!c.checked&&canMove(t))li.append(el('button','На завтра',()=>shift(t)));
       rows.push(li);
     }
   }
   for(const t of db.tasks.filter(t=>x.moved.includes(t.id))){
     const li=el('li',t.name+': перенесено');
-    li.append(el('button','Вернуть',()=>{x.moved=flip(x.moved,t.id);refresh();render()}));
-    rows.push(li);
+    li.append(el('button','Вернуть',()=>shift(t,true)));rows.push(li);
   }
   $('today').replaceChildren(...rows);
   const sc=$('score');
-  if(ts.length){const p=Math.round(x.done.length/ts.length*100);sc.className='';sc.textContent=p+'%';sc.style.setProperty('--p',p);sc.style.setProperty('--c',`hsl(${p*1.2} 70% 50%)`)}
-  else{sc.className='none';sc.textContent='на сегодня дел нет';sc.style.cssText=''}
+  if(x.planned.length){const p=Math.round(x.done.length/x.planned.length*100);sc.className='';sc.textContent=p+'%';sc.style.setProperty('--p',p);sc.style.setProperty('--c',`hsl(${p*1.2} 70% 50%)`)}
+  else{sc.className='none';sc.textContent='На сегодня дел нет';sc.style.cssText=''}
 }
-function drawTable(keys){
-  const now=today(), table=el('table');
+function drawTable(keys,future){
+  const now=today(), table=el('table'), all=[...keys,...future], plan=new Map(db.tasks.map(t=>[t.id,forecast(t,future)]));
   const tr=()=>table.appendChild(el('tr'));
-  const head=tr();head.append(el('th','дело'),...keys.map(k=>{const c=el('th',parse(k).toLocaleDateString('ru',{day:'numeric',month:'numeric'}));if(k===now)c.className='now';return c}));
-  const pct=el('tr');pct.className='total';pct.append(el('th','выполнено'),...keys.map(k=>{
-    const x=db.days[k], c=el('td');
-    if(x.planned.length){const p=Math.round(x.done.length/x.planned.length*100);c.textContent=p+'%';c.style.background=`hsl(${p*1.2} 70% 65%)`;c.style.color='#111'}
-    else c.textContent='—';
-    return c;
-  }));
-  const used=id=>keys.some(k=>db.days[k].planned.includes(id)||db.days[k].moved?.includes(id));
+  tr().append(el('th','Дело'),...all.map(k=>{const c=el('th',parse(k).toLocaleDateString('ru',{day:'numeric',month:'numeric'}));if(k===now)c.className='now';return c}));
+  const has=(t,k)=>k>now?plan.get(t.id).has(k):db.days[k].planned.includes(t.id);
+  const used=t=>all.some(k=>has(t,k)||db.days[k]?.moved?.includes(t.id))||kids(t).some(used);
   for(const g of groups()){
-    const list=db.tasks.filter(t=>gid(t)===g.id&&used(t.id));
-    if(list.length&&db.groups.length){const r=tr();r.className='grp';r.append(el('th',g.name),...keys.map(()=>el('td')))}
+    const list=ordered(db.tasks.filter(t=>gid(t)===g.id&&used(t)));
+    if(list.length&&db.groups.length){const r=tr();r.className='grp';r.append(el('th',g.name),...all.map(()=>el('td')))}
     for(const t of list){
-      const r=tr(), name=el('th'), box=el('div');box.className='nm';box.append(el('span',t.name));name.append(box);
-      const n=keys.filter(k=>db.days[k].planned.includes(t.id)).length;
-      box.append(el('small',keys.filter(k=>db.days[k].done.includes(t.id)).length+' из '+n));
-      r.append(name,...keys.map(k=>{
-        const y=day(k), c=el('td');
+      const r=tr(), name=el('th'), box=el('div'), sub=kids(t);
+      box.className='nm'+(par(t)?' sub':'');box.append(el('span',t.name));name.append(box);
+      if(!sub.length)box.append(el('small',keys.filter(k=>db.days[k].done.includes(t.id)).length+' из '+keys.filter(k=>has(t,k)).length));
+      r.append(name,...all.map(k=>{
+        const c=el('td');
+        if(k>now){if(sub.length?sub.some(s=>has(s,k)):has(t,k)){c.textContent='•';c.className='plan'}return c}
+        const y=day(k);
         const tap=(text,cls,act)=>{const b=el('button',text,()=>{act();refresh(k);render()});b.className=cls;b.setAttribute('aria-label',t.name+', '+human(k));c.append(b)};
-        if(y.done.includes(t.id))tap('✓','yes',()=>y.done=flip(y.done,t.id));
-        else if(y.planned.includes(t.id))tap('',k===now?'wait':'no',()=>y.done=flip(y.done,t.id));
-        else if(y.moved.includes(t.id)){if(k===now)tap('→','',()=>y.moved=flip(y.moved,t.id));else c.textContent='→'}
+        if(sub.length){const s=sub.filter(s=>has(s,k));if(s.length)c.textContent=s.every(s=>y.done.includes(s.id))?'✓':'·'}
+        else if(y.done.includes(t.id))tap('✓','yes',()=>y.done=flip(y.done,t.id));
+        else if(has(t,k))tap('',k===now?'wait':'no',()=>y.done=flip(y.done,t.id));
+        else if(y.moved.includes(t.id))c.textContent='→';
         return c;
       }));
     }
   }
-  table.appendChild(pct);
-  const old=$('grid').firstChild, pos=old?old.parentNode.scrollLeft:null;
+  const pct=tr();pct.className='total';pct.append(el('th','Выполнено'),...all.map(k=>{
+    const c=el('td'), x=k>now?null:db.days[k];
+    if(x?.planned.length){const p=Math.round(x.done.length/x.planned.length*100);c.textContent=p+'%';c.style.background=`hsl(${p*1.2} 70% 65%)`}
+    else c.textContent='—';
+    return c;
+  }));
+  const old=$('grid').firstChild, pos=old?$('grid').scrollLeft:null;
   $('grid').replaceChildren(table);
-  $('grid').scrollLeft=pos??$('grid').scrollWidth;
+  const cur=table.querySelector('.now');
+  $('grid').scrollLeft=pos??(cur?cur.offsetLeft-$('grid').clientWidth+120:0);
 }
 function renderAll(){
   const rows=[];
@@ -250,17 +304,17 @@ function renderAll(){
     const h=el('h2',g.name);h.dataset.g=g.id;
     if(g.id)h.append(el('button','✎',()=>{const n=prompt('название группы (пусто: удалить группу)',g.name);if(n===null)return;if(n.trim())g.name=n.trim();else db.groups=db.groups.filter(y=>y!==g);persist();render()}));
     rows.push(h);
-    for(const t of db.tasks.filter(t=>!t.archived&&gid(t)===g.id)){
+    for(const t of ordered(db.tasks.filter(t=>!t.archived&&gid(t)===g.id))){
       const li=el('li'), grip=el('button','≡'), text=el('label');
-      li.dataset.id=t.id;grip.style.touchAction='none';grip.onpointerdown=e=>drag(e,li);
+      li.dataset.id=t.id;if(par(t))li.className='sub';grip.style.touchAction='none';grip.onpointerdown=e=>drag(e,li);
       text.append(el('b',t.name),el('small',rule(t)+(paused(t,today())?', на паузе':'')));
-      li.append(grip,text,el('button','изменить',()=>open(t)));rows.push(li);
+      li.append(grip,text,el('button','Изменить',()=>open(t)));rows.push(li);
     }
   }
   $('all').replaceChildren(...rows);
   const old=db.tasks.filter(t=>t.archived);
-  $('arch').replaceChildren(...(old.length?[el('h2','архив')]:[]),...old.map(t=>{const li=el('li',t.name);li.append(el('button','вернуть',()=>{delete t.archived;t.since=today();t.from=match(t,today());refresh();render()}));return li}));
-  $('pauseAll').textContent=inside(db.pause,today())?'снять общую паузу':'пауза для всех';
+  $('arch').replaceChildren(...(old.length?[el('h2','Архив')]:[]),...old.map(t=>{const li=el('li',t.name);li.append(el('button','Вернуть',()=>{delete t.archived;t.since=today();t.from=match(t,today());refresh();render()}));return li}));
+  $('pauseAll').textContent=inside(db.pause,today())?'Снять общую паузу':'Пауза для всех';
 }
 function drag(e,li){
   e.preventDefault();
@@ -291,19 +345,20 @@ function renderSum(){
   const done=keys.reduce((s,k)=>s+db.days[k].done.length,0), all=keys.reduce((s,k)=>s+db.days[k].planned.length,0);
   const short=s=>parse(s).toLocaleDateString('ru',{day:'numeric',month:'short'});
   $('range').textContent=p==='y'?a.slice(0,4):p==='m'?parse(a).toLocaleDateString('ru',{month:'long',year:'numeric'}):`${short(a)} – ${short(b)}`;
-  $('fwd').disabled=off>=0;
-  $('total').textContent=(all?`сделано ${done} из ${all} (${Math.round(done/all*100)}%)`:'дел не было');
-  drawTable(keys);
+  $('fwd').disabled=false;
+  $('total').textContent=(all?`Сделано ${done} из ${all} (${Math.round(done/all*100)}%)`:'Дел не было');
+  const future=[];for(let d=a>today()?a:add(today(),1);d<=b;d=add(d,1))future.push(d);
+  drawTable(keys,future);
 }
 function render(){
   refresh();
-  $('title').textContent=tabN===1?human(today()):tabN===2?'все дела':'свод';
+  $('title').textContent=tabN===1?human(today()):tabN===2?'Все дела':'Свод';
   [renderDay,renderAll,renderSum][tabN-1]();
 }
-[1,2,3].forEach(i=>$('t'+i).onclick=()=>{tabN=i;view=null;off=0;$('grid').replaceChildren();[1,2,3].forEach(j=>{$('p'+j).hidden=i!==j;$('t'+j).removeAttribute('aria-current')});$('t'+i).setAttribute('aria-current','page');render();if(i===3)$('grid').scrollLeft=$('grid').scrollWidth;scrollTo(0,0)});
+[1,2,3].forEach(i=>$('t'+i).onclick=()=>{tabN=i;view=null;off=0;$('grid').replaceChildren();[1,2,3].forEach(j=>{$('p'+j).hidden=i!==j;$('t'+j).removeAttribute('aria-current')});$('t'+i).setAttribute('aria-current','page');render();scrollTo(0,0)});
 document.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{per_=x.dataset.p;off=0;document.querySelectorAll('[data-p]').forEach(y=>y.setAttribute('aria-pressed',y===x));$('grid').replaceChildren();render()});
 $('back').onclick=()=>{off--;$('grid').replaceChildren();render()};
-$('fwd').onclick=()=>{if(off<0){off++;$('grid').replaceChildren();render()}};
+$('fwd').onclick=()=>{off++;$('grid').replaceChildren();render()};
 $('newg').onclick=()=>{const n=prompt('название группы')?.trim();if(n){db.groups.push({id:uid(),name:n});persist();render()}};
 // пауза: список промежутков [с, по]
 function togglePause(list){
@@ -319,10 +374,14 @@ let shownStart;
 function open(t){
   editing=t;
   $('grp').replaceChildren(...groups().map(g=>{const o=el('option',g.name);o.value=g.id;return o}));
+  const opts=(id,list,val)=>{$(id).replaceChildren(...[{id:'',name:'—'},...list].map(y=>{const o=el('option',y.name);o.value=y.id;return o}));$(id).value=val||''};
+  const others=db.tasks.filter(y=>y!==t&&!y.archived);
+  opts('parent',others.filter(y=>!par(y)),t?.parent);$('parent').disabled=!!t&&kids(t).length>0;
+  opts('link',others,t?.link);
   $('name').value=t?.name||'';$('grp').value=t?gid(t):'';$('type').value=t?.type||'days';$('n').value=t?.n||1;$('dom').value=t?.dom||1;
   $('start').value=shownStart=(t&&dueAt(t,add(today(),1)))||(!t&&today()<='2026-12-31'?START:today());
   document.querySelectorAll('#wd input').forEach(c=>c.checked=!!t?.weekdays?.includes(+c.value));
-  $('more').hidden=!t;if(t)$('pause').textContent=inside(t.pause,today())?'снять с паузы':'пауза';
+  $('more').hidden=!t;if(t)$('pause').textContent=inside(t.pause,today())?'Снять с паузы':'Пауза';
   fields();$('dlg').showModal();
 }
 const close=()=>{$('dlg').close();render()};
@@ -330,7 +389,7 @@ $('type').onchange=fields;
 $('add').onclick=()=>open(null);
 $('cancel').onclick=()=>$('dlg').close();
 $('save').onclick=()=>{
-  const v={name:$('name').value.trim(),g:$('grp').value,type:$('type').value,
+  const v={parent:$('parent').value,link:$('link').value,name:$('name').value.trim(),g:$('grp').value,type:$('type').value,
     n:Math.max(1,parseInt($('n').value)||1),dom:Math.min(31,Math.max(1,parseInt($('dom').value)||1)),
     weekdays:[...document.querySelectorAll('#wd input:checked')].map(c=>+c.value)};
   if(!v.name)return alert('напишите название');
@@ -340,6 +399,8 @@ $('save').onclick=()=>{
   Object.assign(t,v);
   if(changed){const s=$('start').value||today();t.since=s<today()?s:today();t.from=match(t,s)}
   if(!editing)db.tasks.push(t);
+  const p=par(t);if(p&&!p.head)p.head=today();
+  db.tasks.forEach(y=>{if(y.head&&!kids(y).length){delete y.head;y.since=today();y.from=match(y,today())}});
   refresh(t.since);close();
 };
 $('pause').onclick=()=>{togglePause(editing.pause||=[]);$('dlg').close()};
@@ -392,7 +453,7 @@ $('file').onchange=async e=>{
     }
     if(!confirm('заменить все данные на данные из файла?'))return;
     db=n;broken=false;view=null;render();alert('готово');
-  }catch(err){alert('не получилось прочитать файл. данные не изменены.')}
+  }catch(err){alert('не получилось прочитать файл. Данные не изменены.')}
 };
 if(!broken&&!db.start){
   db.tasks.forEach(t=>{if(!t.archived&&t.type!=='once'){t.since=START;t.from=match(t,START)}});
@@ -403,7 +464,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()})
 navigator.storage?.persist?.();
 navigator.serviceWorker?.register('sw.js');
 render();
-if(broken)alert('не получилось прочитать сохранённые данные. ничего не перезаписываю.');
+if(broken)alert('не получилось прочитать сохранённые данные. Ничего не перезаписываю.');
 </script>
 </body>
 </html>
