@@ -111,6 +111,15 @@ td.plan{color:var(--acc);font-size:22px}
 <style>
 *,*::placeholder{text-transform:lowercase}
 </style>
+<style>
+#today li{max-height:160px;transition:transform .35s ease,opacity .35s ease}
+#today li.out{transform:translateX(110%);opacity:0;pointer-events:none}
+li .ic{flex:none;width:44px;height:44px;padding:11px;margin-left:4px}
+#all{position:relative}
+#all li .grip{width:40px;padding:10px 0;margin-right:14px;font-size:22px;touch-action:none;-webkit-user-select:none;user-select:none}
+#all li.drag{position:relative;z-index:5;box-shadow:0 14px 30px #4b2b6b40}
+#all li label small{width:68px;white-space:normal}
+</style>
 </head>
 <body>
 <h1 id="title"></h1>
@@ -204,6 +213,7 @@ const daily=t=>t.type==='days'&&t.n==1||t.type==='week'&&t.weekdays.length===7;
 const groups=()=>[{id:'',name:'Без группы'},...db.groups];
 const par=t=>db.tasks.find(x=>x.id===t.parent&&!x.archived);
 const kids=t=>db.tasks.filter(x=>x.parent===t.id&&!x.archived);
+const icon=(d,label,click)=>{const b=el('button',null,click);b.className='ic';b.setAttribute('aria-label',label);b.innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;return b};
 const gid=t=>{const o=par(t)||t;return db.groups.some(g=>g.id===o.g)?o.g:''};
 // сначала главное дело, под ним подзадачи
 const ordered=list=>list.filter(t=>!par(t)).flatMap(t=>[t,...list.filter(x=>x.parent===t.id)]);
@@ -238,17 +248,22 @@ const nextAfter=(t,d)=>t.type==='once'?null:t.type==='days'?add(d,t.n):match(t,a
 
 function renderDay(){
   const d=today(), x=day(d), has=id=>x.planned.includes(id), rows=[];
-  const shown=db.tasks.filter(t=>has(t.id)||kids(t).some(k=>has(k.id)));
+  const open_=t=>has(t.id)&&!x.done.includes(t.id);
+  const shown=db.tasks.filter(t=>open_(t)||kids(t).some(open_));
   for(const g of groups()){
     const list=ordered(shown.filter(t=>gid(t)===g.id));
     if(list.length&&db.groups.length)rows.push(el('h2',g.name));
     for(const t of list){
       const li=el('li'), label=el('label'), c=el('input'), sub=kids(t).filter(k=>has(k.id)), ids=sub.length?sub.map(k=>k.id):[t.id];
       c.type='checkbox';c.checked=ids.every(i=>x.done.includes(i));
-      c.onchange=()=>{x.done=c.checked?[...new Set([...x.done,...ids])]:x.done.filter(i=>!ids.includes(i));refresh();render()};
+      c.onchange=()=>{
+        const gone=[li,...(sub.length?sub.map(k=>$('today').querySelector(`[data-id="${k.id}"]`)):[])].filter(Boolean);
+        gone.forEach(n=>n.classList.add('out'));
+        x.done=[...new Set([...x.done,...ids])];refresh();setTimeout(render,450);
+      };
       li.className=(c.checked?'done ':'')+(par(t)?'sub':'');
-      label.append(c,el('b',t.name));li.append(label);
-      if(!c.checked&&canMove(t))li.append(el('button','На завтра',()=>shift(t)));
+      li.dataset.id=t.id;label.append(c,el('b',t.name));li.append(label);
+      if(!c.checked&&canMove(t))li.append(icon('M5 12h14M13 6l6 6-6 6','На завтра',()=>shift(t)));
       rows.push(li);
     }
   }
@@ -308,7 +323,7 @@ function renderAll(){
       const li=el('li'), grip=el('button','≡'), text=el('label');
       li.dataset.id=t.id;if(par(t))li.className='sub';grip.style.touchAction='none';grip.onpointerdown=e=>drag(e,li);
       text.append(el('b',t.name),el('small',rule(t)+(paused(t,today())?', на паузе':'')));
-      li.append(grip,text,el('button','Изменить',()=>open(t)));rows.push(li);
+      grip.className='grip';li.append(grip,text,icon('M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4','Изменить',()=>open(t)));rows.push(li);
     }
   }
   $('all').replaceChildren(...rows);
@@ -318,23 +333,33 @@ function renderAll(){
 }
 function drag(e,li){
   e.preventDefault();
-  const move=e=>{
-    if(e.clientY>innerHeight-110)scrollBy(0,12);if(e.clientY<60)scrollBy(0,-12);
-    const o=document.elementFromPoint(e.clientX,e.clientY)?.closest('#all>*');
-    if(!o||o===li)return;
-    const down=li.compareDocumentPosition(o)&4;
-    if(down||o===$('all').firstChild)o.after(li);else o.before(li);
+  const ul=$('all'), grab=e.clientY-li.getBoundingClientRect().top;
+  let y=e.clientY, frame;
+  li.classList.add('drag');
+  const top=n=>ul.getBoundingClientRect().top+n.offsetTop;
+  // соседи уступают место с анимацией, поднятое дело идёт за пальцем
+  const swap=(n,act)=>{const was=n.offsetTop;act();n.animate([{transform:`translateY(${was-n.offsetTop}px)`},{transform:'none'}],{duration:180,easing:'ease-out'})};
+  const step=()=>{
+    if(y>innerHeight-130)scrollBy(0,7);if(y<80)scrollBy(0,-7);
+    const mid=y-grab+li.offsetHeight/2, n=li.nextElementSibling, p=li.previousElementSibling;
+    if(n&&mid>top(n)+n.offsetHeight/2)swap(n,()=>li.before(n));
+    else if(p&&p!==ul.firstElementChild&&mid<top(p)+p.offsetHeight/2)swap(p,()=>li.after(p));
+    li.style.transform=`translateY(${y-grab-top(li)}px) scale(1.03)`;
+    frame=requestAnimationFrame(step);
   };
+  const move=e=>{y=e.clientY};
   const end=()=>{
+    cancelAnimationFrame(frame);
     removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
     let g='';const order=[];
-    for(const c of $('all').children){
+    for(const c of ul.children){
       if(c.dataset.g!=null)g=c.dataset.g;
       else{const t=db.tasks.find(t=>t.id===c.dataset.id);t.g=g;order.push(t)}
     }
     db.tasks=[...order,...db.tasks.filter(t=>t.archived)];persist();render();
   };
   addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
+  step();
 }
 function renderSum(){
   const p=per_, n=parse(today());let a,b;
