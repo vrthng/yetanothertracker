@@ -120,6 +120,9 @@ li .ic{flex:none;width:44px;height:44px;padding:11px;margin-left:4px}
 #all li.drag{position:relative;z-index:5;box-shadow:0 14px 30px #4b2b6b40}
 #all li label small{width:68px;white-space:normal}
 </style>
+<style>
+th:first-child,td:first-child,tr:first-child th,.total td,.grp th:first-child{background-color:#fff}
+</style>
 </head>
 <body>
 <h1 id="title"></h1>
@@ -236,11 +239,12 @@ const canMove=t=>{const x=day(today());return linked(t).flatMap(y=>[y,...kids(y)
 function forecast(t,dates){
   const x=day(today()), res=new Set();
   if(kids(t).length||t.archived||!dates.length)return res;
-  let c=dueAt(t,dates[0]);
+  const first=add(today(),1), want=new Set(dates);
+  let c=dueAt(t,first);
   if(c&&c<=today()&&x.planned.includes(t.id))c=nextAfter(t,today());
-  for(const d of dates){
+  for(let d=first;d<=dates.at(-1);d=add(d,1)){
     if(paused(t,d)){while(c&&cal(t)&&c<=d)c=match(t,add(c,1));continue}
-    if(c&&c<=d){res.add(d);c=nextAfter(t,d)}
+    if(c&&c<=d){if(want.has(d))res.add(d);c=nextAfter(t,d)}
   }
   return res;
 }
@@ -371,7 +375,7 @@ function renderSum(){
   const short=s=>parse(s).toLocaleDateString('ru',{day:'numeric',month:'short'});
   $('range').textContent=p==='y'?a.slice(0,4):p==='m'?parse(a).toLocaleDateString('ru',{month:'long',year:'numeric'}):`${short(a)} – ${short(b)}`;
   $('fwd').disabled=false;
-  $('total').textContent=(all?`Сделано ${done} из ${all} (${Math.round(done/all*100)}%)`:'Дел не было');
+  $('total').textContent=(all?`Сделано ${done} из ${all} (${Math.round(done/all*100)}%)`:keys.length?'Дел не было':'По расписанию');
   const future=[];for(let d=a>today()?a:add(today(),1);d<=b;d=add(d,1))future.push(d);
   drawTable(keys,future);
 }
