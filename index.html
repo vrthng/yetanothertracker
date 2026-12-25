@@ -112,7 +112,7 @@ td.plan{color:var(--acc);font-size:22px}
 *,*::placeholder{text-transform:lowercase}
 </style>
 <style>
-#today li{max-height:160px;transition:transform .35s ease,opacity .35s ease}
+#today li{max-height:160px;transition:transform .9s ease,opacity .9s ease}
 #today li.out{transform:translateX(110%);opacity:0;pointer-events:none}
 li .ic{flex:none;width:44px;height:44px;padding:11px;margin-left:4px}
 #all{position:relative}
@@ -259,7 +259,7 @@ function renderDay(){
       c.onchange=()=>{
         const gone=[li,...(sub.length?sub.map(k=>$('today').querySelector(`[data-id="${k.id}"]`)):[])].filter(Boolean);
         gone.forEach(n=>n.classList.add('out'));
-        x.done=[...new Set([...x.done,...ids])];refresh();setTimeout(render,450);
+        x.done=[...new Set([...x.done,...ids])];refresh();setTimeout(render,950);
       };
       li.className=(c.checked?'done ':'')+(par(t)?'sub':'');
       li.dataset.id=t.id;label.append(c,el('b',t.name));li.append(label);
